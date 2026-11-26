@@ -24,18 +24,32 @@ class ScenePrefab(Sofa.Prefab):
     def mechanical_node(self):
         raise NotImplementedError
 
-    def add_force_field(self, node, config, material, template):
+    @staticmethod
+    def add_force_field(node, config, material, template, vec_template=None):
         """The *FEMForceField component under test, its Data merged from `config` and `material`"""
-        node.addObject(config['type'], name='fem', template=template, topology='@topology',
-                       **params(material), **params(config))
+        component = material.get('sofa_component_name')
 
-    def add_solvers(self, node, config):
+        # *FEMForceField does not link to a material e.g. LinearSmallStrainFEMForceField
+        if component is None:
+            node.addObject(config['type'], name='fem', template=template, topology='@topology',
+                           **params(material), **params(config))
+            return
+
+        # *FEMForceField links to a material e.g. HyperelasticityFEMForceField
+        node.addObject(component, name='material', template=vec_template,
+                       **params(material, 'sofa_component_name'))
+        node.addObject(config['type'], name='fem', template=template, topology='@topology',
+                       material='@material', **params(config))
+
+    @staticmethod
+    def add_solvers(node, config):
         """Linear solver (+ preconditioner) + integration scheme."""
 
         # Linear Solver & Preconditioner (optional)
         linear_config = config['linearSolver']
         precond_config = linear_config.get('preconditioner')
-        if precond_config is None:
+        # A preconditioner named by a string is a Data of the solver itself, e.g. EigenBiCGSTAB's.
+        if precond_config is None or isinstance(precond_config, str):
             node.addObject(linear_config['type'], name='linearSolver', **params(linear_config))
         else:
             precond_system_config = precond_config['system']

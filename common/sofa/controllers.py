@@ -1,5 +1,6 @@
-"""Post-init SOFA controllers."""
+"""SOFA controllers shared by both suites."""
 
+import numpy as np
 import Sofa.Core
 
 
@@ -14,11 +15,13 @@ class RegionClamp(Sofa.Core.Controller):
     """
 
     def __init__(self, geometry, dofs, node, prescribe_displacement_on, vec_type,
-                 displacement=None, *args, **kwargs):
+                 displacement=None, rigid_positions=None, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.geometry = geometry
         self.dofs = dofs
         self.displacement = displacement
+        # rest -> the configuration the solve starts from, itself when the problem is not rotated.
+        self.rigid_positions = rigid_positions or (lambda rest: rest)
 
         # Fix dofs partially as determined by MMS `prescribe_displacement_on`
         self.region_constraints = []
@@ -34,6 +37,10 @@ class RegionClamp(Sofa.Core.Controller):
 
         # Apply non-zero Dirichlet BC: Move each fixed direction to rest + u; rest_position is untouched.
         with self.dofs.position.writeableArray() as pos:
+            # Move the initial positions after applying a rigid frame rotation.
+            # TODO Placing the whole mesh does not belong to a boundary clamp. Done here for now.
+            pos[:] = self.rigid_positions(rest_positions)
+
             for region, fixed_directions, constraint in self.region_constraints:
                 indices = self.geometry.region_indices(region, rest_positions)
 
@@ -45,3 +52,21 @@ class RegionClamp(Sofa.Core.Controller):
                             pos[indices, axis] = rest_positions[indices, axis] + displacement[:, axis]
 
                 constraint.indices.value = indices
+
+
+class LoadRamp(Sofa.Core.Controller):
+    """Ramps the Data `data_name` of `component` linearly from zero to its initial value over `steps` animation
+    steps, then holds it."""
+
+    def __init__(self, component, data_name, steps, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Not the Data itself: a Data attribute of a controller reads back as its value.
+        self.component = component
+        self.data_name = data_name
+        self.full_load = np.array(component.findData(data_name).value)
+        self.steps = steps
+        self.step = 0
+
+    def onAnimateBeginEvent(self, event):
+        self.step = min(self.step + 1, self.steps)
+        self.component.findData(self.data_name).value = self.full_load * self.step / self.steps
