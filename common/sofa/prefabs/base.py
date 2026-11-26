@@ -24,18 +24,21 @@ class ScenePrefab(Sofa.Prefab):
     def mechanical_node(self):
         raise NotImplementedError
 
-    def add_force_field(self, node, config, material, template):
+    @staticmethod
+    def add_force_field(node, config, material, template):
         """The *FEMForceField component under test, its Data merged from `config` and `material`"""
         node.addObject(config['type'], name='fem', template=template, topology='@topology',
                        **params(material), **params(config))
 
-    def add_solvers(self, node, config):
+    @staticmethod
+    def add_solvers(node, config):
         """Linear solver (+ preconditioner) + integration scheme."""
 
         # Linear Solver & Preconditioner (optional)
         linear_config = config['linearSolver']
         precond_config = linear_config.get('preconditioner')
-        if precond_config is None:
+        # A preconditioner named by a string is a Data of the solver itself, e.g. EigenBiCGSTAB's.
+        if precond_config is None or isinstance(precond_config, str):
             node.addObject(linear_config['type'], name='linearSolver', **params(linear_config))
         else:
             precond_system_config = precond_config['system']
