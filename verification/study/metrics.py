@@ -8,7 +8,7 @@ import numpy as np
 class Measurement:
     """One solved mesh refinement level, sampled at its quadrature points."""
 
-    def __init__(self, displacement, energy_h, manufactured_problem, quadrature):
+    def __init__(self, displacement, element_rotations, energy_h, manufactured_problem, quadrature):
         # ManufacturedProblem Class
         self.manufactured_problem = manufactured_problem
 
@@ -18,14 +18,21 @@ class Measurement:
         # The FEM displacement and its gradient, interpolated from the field SOFA solved for to the
         # quadrature points.
         self.u_h = quadrature.values(displacement)
-        self.grad_h = quadrature.grads(displacement)
+        # Pulled back by the element rotations the force field computed.
+        gradients = quadrature.grads(displacement)
+        if element_rotations is None:
+            self.grad_h = gradients
+        else:
+            identity = np.eye(gradients.shape[-1])
+            self.grad_h = np.einsum('eji,eqjk->eqik', element_rotations, identity + gradients) - identity
         # The strain energy SOFA reports for that same solution, from its own element stiffness.
         self.energy_h = energy_h
 
         # The manufactured solution's analytical displacement and gradient, evaluated at those same
         # points.
         self.u_exact = quadrature.sample(manufactured_problem.u)
-        self.grad_exact = quadrature.sample(manufactured_problem.grad_u)
+        self.grad_exact = manufactured_problem.local_gradient(
+            quadrature.sample(manufactured_problem.grad_u), quadrature.points)
 
         # u_error/grad_error are what a metric measures.
         # u_exact/grad_exact (not the error) set its noise floor, computed through the same norm

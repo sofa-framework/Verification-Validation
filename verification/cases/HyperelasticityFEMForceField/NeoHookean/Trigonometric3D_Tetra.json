@@ -1,14 +1,16 @@
 {
   "geometry":    { "type": "Beam3D", "length": 1.0, "width": 1.0, "height": 1.0 },
   "element":     "tet",
-  "material":    { "type": "LinearElastic", "youngModulus": 1e6, "poissonRatio": 0.3 },
-  "forceField":  { "type": "LinearSmallStrainFEMForceField" },
-  "solution":    { "type": "Trigonometric", "amplitude": 0.02 },
+  "material":    { "type": "NeoHookean", "youngModulus": 1e6, "poissonRatio": 0.3 },
+  "forceField":  { "type": "HyperelasticityFEMForceField" },
+  "tractionOn":  { "left": [0, 1, 1], "bottom": [1, 0, 1], "front": [1, 1, 0], "right": [1, 1, 1], "top": [1, 1, 1], "back": [1, 1, 1] },
+  "solution":    { "type": "Trigonometric", "amplitude": 0.01 },
+  "excitationSteps": 1,
   "errorQuadratureDegree": 2,
   "sourceQuadratureDegree": 2,
   "solvers": {
-    "integration":  { "type": "StaticEquilibriumIntegrationScheme", "maxNbIterationsNewton": 1,
-                      "residualThreshold": 0,
+    "integration":  { "type": "StaticEquilibriumIntegrationScheme", "maxNbIterationsNewton": 10,
+                      "residualThreshold": 1e-14, "alwaysAdvanceNewton": true,
                       "printLog": false },
     "linearSolver": {
       "type": "PCGLinearSolver", "iterations": 1000, "tolerance": 1e-24, "printLog": false,
