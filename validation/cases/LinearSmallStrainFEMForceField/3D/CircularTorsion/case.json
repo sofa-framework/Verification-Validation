@@ -11,6 +11,7 @@
     },
     "mesh":       { "file": "beam_tet.msh", "size": 0.03 },
     "load":       { "type": "torque", "magnitude": 0.05 },
-    "tolerance":  { "rms": 1e-10 }
+    "tolerance":  { "rms": 1e-10 },
+    "toleranceAnalytic": { "rms": 1e-2 }
   }
 }
