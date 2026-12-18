@@ -8,9 +8,9 @@
   "errorQuadratureDegree": 3,
   "sourceQuadratureDegree": 3,
   "solvers": {
-    "integration":  { "type": "StaticEquilibriumIntegrationScheme", "maxNbIterationsNewton": 1,
-                      "residualThreshold": 0,
-                      "printLog": false },
+    "animationLoop": { "type": "NewtonRaphson", "maxNbIterationsNewton": 1, "residualThreshold": 0,
+                       "printLog": false },
+    "integration":  { "type": "StaticEquilibriumIntegrationScheme", "printLog": false },
     "linearSolver": { "type": "SparseLDLSolver", "template": "CompressedRowSparseMatrixd" }
   },
   "mesh":        { "cells": [3, 3], "levels": 6, "refinementRatio": 2 },

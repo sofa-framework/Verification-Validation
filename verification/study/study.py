@@ -42,12 +42,14 @@ from ..scene.scene import MMSScene
 from common.sofa.conventions import ELEMENTS
 
 
-def _newton_diagnostics(integration_scheme):
-    """Residual norm left by the Newton solve at one level."""
-    if integration_scheme is None:
+def _newton_diagnostics(animation_loop):
+    """Residual norm left by the Newton solve at one level, read off the animation loop that ran
+    it. None when the loop runs no Newton iterations and so reports no residual."""
+    residual = getattr(animation_loop, 'currentResidual', None)
+    if residual is None:
         return None
 
-    return {"residual": float(np.sqrt(integration_scheme.currentResidual.value))}
+    return {"residual": float(np.sqrt(residual.value))}
 
 
 # Where a run writes what it produced.
@@ -227,7 +229,7 @@ class ErrorConvergenceStudy:
             values={metric.name: metric.measure(measurement) for metric in METRICS},
             noise_floor={metric.name: self.case.relative_noise_floor * metric.scale(measurement)
                          for metric in METRICS},
-            newton=_newton_diagnostics(getattr(mechanical, 'ode', None)),
+            newton=_newton_diagnostics(mechanical.getRoot().animationLoop),
             nodes=np.array(nodes), elements=np.array(node_indices), displacement=np.array(u_h))
         if element_kind.dim == 3:
             # The faces the traction controller mapped out of the mesh.

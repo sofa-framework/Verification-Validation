@@ -52,13 +52,19 @@ OPTIONAL = {
 
 MESH_KEYS = {"cells", "levels", "refinementRatio"}
 
+# The blocks of `solvers`: one SOFA component each, at the root for the animation loop and in the
+# mechanical node for the other two. Each states a "type" and passes its other keys through to
+# that component's Data verbatim.
+SOLVER_KEYS = {"animationLoop", "integration", "linearSolver"}
+
 
 
 def _validate(name, config):
     """Every required key present, nothing unknown, and one expectation per metric.
 
-    `solvers` and `forceField` pass their own keys through to SOFA Data verbatim, so this module
-    cannot know what's legal inside them and only checks their presence/shape, not their contents.
+    The blocks of `solvers` and `forceField` pass their own keys through to SOFA Data verbatim, so
+    this module cannot know what's legal inside them and only checks their presence/shape, not
+    their contents.
     Every problem is collected before raising, so a case is corrected in one pass, not one key per run.
     """
     problems = []
@@ -79,6 +85,18 @@ def _validate(name, config):
     # mesh: exact match against MESH_KEYS.
     if "mesh" in config and set(config["mesh"]) != MESH_KEYS:
         problems.append(f"mesh must state exactly {sorted(MESH_KEYS)}, got {sorted(config['mesh'])}")
+
+    # solvers: exact match against SOLVER_KEYS, each block naming the component it builds.
+    solvers = config.get("solvers")
+    if "solvers" in config:
+        if not isinstance(solvers, dict) or set(solvers) != SOLVER_KEYS:
+            problems.append(f"solvers must state exactly {sorted(SOLVER_KEYS)}, got "
+                            f"{sorted(solvers) if isinstance(solvers, dict) else solvers!r}")
+        else:
+            untyped = [key for key in SOLVER_KEYS
+                       if not isinstance(solvers[key], dict) or "type" not in solvers[key]]
+            if untyped:
+                problems.append(f"solvers[{sorted(untyped)}] must each be an object stating a type")
 
     # solution: just needs a type and an amplitude; the rest is that solution's own business.
     solution_config = config.get("solution", {})

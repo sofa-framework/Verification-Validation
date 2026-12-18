@@ -4,6 +4,7 @@ from common.sofa import SofaScene
 from common.sofa.conventions import VEC_DIM
 from common.sofa.controllers import RegionClamp
 from common.sofa.prefabs import PREFAB_BY_GEOMETRY
+from common.sofa.prefabs.base import params
 
 from .controllers import ApplyManufacturedSourceTerm, ApplyManufacturedTraction
 
@@ -13,6 +14,7 @@ class MMSScene(SofaScene):
     chosen so that the solution of that modified problem is a pre-manufactured one."""
 
     plugins = [
+        "Sofa.Component.AnimationLoop",
         "Sofa.Component.SolidMechanics.FEM.Elastic",
         "Sofa.Component.Constraint.Projective",
         "Sofa.Component.Engine.Select",
@@ -48,7 +50,9 @@ class MMSScene(SofaScene):
         return [count + 1 for count in self.cells]
 
     def body(self, root):
-        root.addObject('DefaultAnimationLoop')
+        # The animation loop drives the step at the root; the case states which one and its Data.
+        animation_loop = self.solvers['animationLoop']
+        root.addObject(animation_loop['type'], name='animationLoop', **params(animation_loop))
 
         prefab_cls = PREFAB_BY_GEOMETRY[type(self.geometry)]
         configs = {'material': self.material, 'forceField': self.force_field,

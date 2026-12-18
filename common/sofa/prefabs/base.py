@@ -30,7 +30,11 @@ class ScenePrefab(Sofa.Prefab):
                        **params(material), **params(config))
 
     def add_solvers(self, node, config):
-        """Linear solver (+ preconditioner) + integration scheme."""
+        """Linear solver (+ preconditioner) + integration scheme, from the case's `solvers` block.
+
+        Its `animationLoop` is not built here: an animation loop belongs at the root of the scene,
+        so the scene adds it (see `verification/scene/scene.py`).
+        """
 
         # Linear Solver & Preconditioner (optional)
         linear_config = config['linearSolver']
